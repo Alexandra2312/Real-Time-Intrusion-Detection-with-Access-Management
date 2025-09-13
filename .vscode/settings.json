@@ -1,0 +1,22 @@
+{
+    "rust-analyzer.check.allTargets": false,
+    "rust-analyzer.cargo.target": "thumbv8m.main-none-eabihf",
+    "cSpell.words": [
+        "codegen",
+        "DEFMT",
+        "dhcpv",
+        "eabi",
+        "Gugulea",
+        "Heapless",
+        "mipidsi",
+        "nmagic",
+        "picotool",
+        "rustc",
+        "sdmmc",
+        "serde",
+        "Tdefmt",
+        "thumbv",
+        "Tlink",
+        "wiznet"
+    ]
+}

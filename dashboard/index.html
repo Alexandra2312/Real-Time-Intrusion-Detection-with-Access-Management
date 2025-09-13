@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Entry Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Segoe+UI:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #1e1e2f;
+      --panel-color: #2a2a3d;
+      --text-color: #e0e0e0;
+      --accent-green: #27ae60;
+      --accent-red: #e74c3c;
+      --accent-yellow: #f1c40f;
+      --accent-blue: #3498db;
+      --border-radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem;
+    }
+
+    header {
+      font-size: 2.5rem;
+      font-weight: 600;
+      margin-bottom: 2rem;
+      color: var(--accent-blue);
+      text-align: center;
+    }
+
+    .status-box {
+      background-color: var(--panel-color);
+      border-radius: var(--border-radius);
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
+      padding: 2rem;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 2rem;
+      text-align: center;
+    }
+
+    .status-text {
+      font-size: 1.2rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .button-group {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: var(--border-radius);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.3);
+      flex: 1 1 40%;
+      min-width: 120px;
+    }
+
+    .approve {
+      background-color: var(--accent-green);
+      color: white;
+    }
+
+    .approve:hover {
+      background-color: #1f8c4d;
+      transform: scale(1.05);
+    }
+
+    .deny {
+      background-color: var(--accent-red);
+      color: white;
+    }
+
+    .deny:hover {
+      background-color: #c0392b;
+      transform: scale(1.05);
+    }
+
+    .emergency {
+      background-color: var(--accent-yellow);
+      color: #1e1e2f;
+    }
+
+    .emergency:hover {
+      background-color: #d4ac0d;
+      transform: scale(1.05);
+    }
+
+    .log-box {
+      background-color: var(--panel-color);
+      border-radius: var(--border-radius);
+      box-shadow: 0 0 12px rgba(0, 0, 0, 0.4);
+      padding: 1rem;
+      width: 100%;
+      max-width: 500px;
+      height: 200px;
+      overflow-y: auto;
+      font-size: 0.95rem;
+    }
+
+    .log-entry {
+      margin-bottom: 0.5rem;
+      border-left: 3px solid var(--accent-blue);
+      padding-left: 0.5rem;
+    }
+
+    footer {
+      margin-top: 2rem;
+      font-size: 0.85rem;
+      color: #888;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .button-group {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>Smart Entry Dashboard</header>
+
+  <div class="status-box">
+    <div class="status-text" id="status">System Armed. Awaiting events...</div>
+    <div class="button-group">
+      <button class="approve" onclick="sendDecision(true)">Unlock</button>
+      <button class="deny" onclick="sendDecision(false)">Deny</button>
+      <button class="emergency" onclick="contactSecurity()">Contact Security</button>
+    </div>
+  </div>
+
+  <div class="log-box" id="log">
+    <div class="log-entry">[14:12] System initialized.</div>
+  </div>
+
+  <footer>&copy; 2025 Maria's Smart Home System</footer>
+
+  <script src="http://localhost:3000/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io("http://localhost:3000");
+    const status = document.getElementById("status");
+    const log = document.getElementById("log");
+
+    socket.on("connect", () => {
+      logEvent("Connected to bridge server.");
+    });
+
+    socket.on("response", (msg) => {
+      status.textContent = msg;
+      logEvent("Pico says: " + msg);
+    });
+
+    socket.on("connect_error", (err) => {
+      logEvent("Connection error: " + err.message);
+    });
+
+    function logEvent(message) {
+      const timestamp = new Date().toLocaleTimeString();
+      const entry = document.createElement("div");
+      entry.className = "log-entry";
+      entry.textContent = `[${timestamp}] ${message}`;
+      log.appendChild(entry);
+      log.scrollTop = log.scrollHeight;
+    }
+
+    function sendDecision(approve) {
+      const command = approve ? "unlock" : "deny";
+      status.textContent = approve ? "Unlock command sent." : "Access denied.";
+      logEvent(status.textContent);
+      socket.emit("command", command);
+    }
+
+    function contactSecurity() {
+      const confirmed = confirm("Are you sure you want to contact security?");
+      if (confirmed) {
+        status.textContent = "Security contacted.";
+        logEvent("Security services contacted.");
+        socket.emit("command", "emergency");
+      }
+    }
+
+    setInterval(() => {
+      socket.emit("command", "status");
+      logEvent("Requested system status.");
+    }, 10000);
+  </script>
+</body>
+</html>
